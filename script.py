@@ -1,14 +1,26 @@
 import asyncio
+import os
+
+import aiohttp
 import discord
 from discord.ext import commands
-import aiohttp
-import requests
-import json
+from dotenv import load_dotenv
 
 intents = discord.Intents.default()
 intents.message_content = True
 
-bot = commands.Bot(command_prefix="!", intents=intents)
+
+class Bot(commands.Bot):
+    async def setup_hook(self):
+        await self.load_extension("audit")
+        await self.tree.sync()
+
+
+bot = Bot(
+    command_prefix="!",
+    intents=intents,
+    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
+)
 
 @bot.event
 async def on_ready():
@@ -59,7 +71,8 @@ async def crypto(ctx, nom_crypto: str):
                 await ctx.send(f"Crypto {nom_crypto} introuvable.")
 
 if __name__ == "__main__":
-    TOKEN = "PLACEHOLDER"
-    bot.run(TOKEN)
-
-
+    load_dotenv()
+    TOKEN = os.getenv("DISCORD_TOKEN")
+    if not TOKEN:
+        raise SystemExit("DISCORD_TOKEN manquant dans le fichier .env")
+    bot.run(TOKEN, root_logger=True)
